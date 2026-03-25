@@ -1,0 +1,12 @@
+---
+description: Padrões base do projeto MedConnect (Vite + React + TS)
+alwaysApply: true
+---
+
+# MedConnect (regras base)
+
+- **Stack**: Vite + React (TS/TSX). Rodar com `npm i` e `npm run dev`.
+- **Imports**: use o alias `@` para `./src` (definido em `vite.config.ts`).
+- **UI**: prefira componentes existentes em `src/app/components/` (especialmente `ui/` e `clinic/`) antes de criar novos.
+- **React**: componentes funcionais + hooks; evite `any`; trate estados/props com tipos explícitos quando fizer sentido.
+- **Mudanças**: preserve a estrutura e o estilo do código existente (ordem de imports, padrões de composição, utilitários em `ui/utils.ts`).
