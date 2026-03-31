@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PatientSummaryCard } from '../components/clinic/PatientSummaryCard';
 import { MedicalTimeline } from '../components/clinic/MedicalTimeline';
 import { QuickInfoPanel } from '../components/clinic/QuickInfoPanel';
@@ -9,18 +9,28 @@ import { ClinicModal } from '../components/clinic/ClinicModal';
 import { ClinicButton } from '../components/clinic/ClinicButton';
 import { ClinicInput } from '../components/clinic/ClinicInput';
 import { ClinicSelect } from '../components/clinic/ClinicSelect';
+import { useAuth } from '../auth/AuthContext';
+import { getPatientProfile } from '../profile/patientProfile';
+import { medconnectApi } from '../services/medconnectApi';
 
-// Mock patient data
-const patientData = {
-  nome: 'Maria Aparecida Santos',
-  cpf: '123.456.789-00',
-  dataNascimento: '15/05/1985',
-  idade: 40,
-  telefone: '(11) 98765-4321',
-  convenio: 'Unimed',
-  numeroCarteira: '123456789012345',
-  endereco: 'São Paulo, SP',
-};
+function calculateAgeFromIso(birthDateIso?: string): number {
+  if (!birthDateIso) return 0;
+  const [y, m, d] = birthDateIso.split('-').map((n) => Number(n));
+  if (!y || !m || !d) return 0;
+  const today = new Date();
+  let age = today.getFullYear() - y;
+  const hasHadBirthdayThisYear =
+    today.getMonth() + 1 > m || (today.getMonth() + 1 === m && today.getDate() >= d);
+  if (!hasHadBirthdayThisYear) age -= 1;
+  return Math.max(0, age);
+}
+
+function formatBirthDatePtBrFromIso(iso?: string): string {
+  if (!iso) return '—';
+  const parts = iso.split('-');
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
 
 // Mock medical history
 const medicalHistory = [
@@ -160,12 +170,66 @@ const prescriptionRecords = [
 ];
 
 export function MedicalRecord() {
+  const { user } = useAuth();
   const [isNewEvolutionModalOpen, setIsNewEvolutionModalOpen] = useState(false);
   const [isAddAllergyModalOpen, setIsAddAllergyModalOpen] = useState(false);
   const [isAddMedicationModalOpen, setIsAddMedicationModalOpen] = useState(false);
   const [isAddNoteModalOpen, setIsAddNoteModalOpen] = useState(false);
   const [isRecordDetailModalOpen, setIsRecordDetailModalOpen] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<any>(null);
+  const [patientServer, setPatientServer] = useState<{ phone?: string; birthDate?: string } | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!user || user.userType !== 'PACIENTE') return;
+    let cancelled = false;
+    medconnectApi.patients
+      .list()
+      .then((list) => {
+        if (cancelled) return;
+        const match = list.find((p) => p.email.toLowerCase() === user.email.toLowerCase());
+        if (match) setPatientServer({ phone: match.phone, birthDate: match.birthDate });
+      })
+      .catch(() => {
+        // ignore (fallback local)
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const isClinicalStaff = user?.userType === 'MEDICO' || user?.userType === 'GESTOR';
+
+  const patientData = useMemo(() => {
+    if (user && isClinicalStaff) {
+      return {
+        nome: 'Paciente (selecione na lista de pedidos)',
+        cpf: '—',
+        dataNascimento: '—',
+        idade: 0,
+        telefone: '—',
+        convenio: '—',
+        numeroCarteira: undefined,
+        endereco: undefined,
+      };
+    }
+
+    const profile = user ? getPatientProfile(user.email) : null;
+    const birthDateIso = patientServer?.birthDate || profile?.dataNascimento || undefined;
+    const phone = patientServer?.phone || profile?.telefone || '—';
+
+    return {
+      nome: user?.fullName ?? '—',
+      cpf: profile?.cpf ?? '—',
+      dataNascimento: formatBirthDatePtBrFromIso(birthDateIso),
+      idade: calculateAgeFromIso(birthDateIso),
+      telefone: phone,
+      convenio: profile?.convenio ? profile.convenio : '—',
+      numeroCarteira: undefined,
+      endereco: profile?.endereco ? profile.endereco : undefined,
+    };
+  }, [user, patientServer, isClinicalStaff]);
 
   const handleOpenRecord = (record: any) => {
     setSelectedRecord(record);
@@ -207,6 +271,15 @@ export function MedicalRecord() {
           <p className="text-sm" style={{ color: '#9D9D9D' }}>
             Histórico médico completo e registros de atendimento
           </p>
+          {isClinicalStaff && (
+            <div
+              className="mt-3 p-3 rounded-lg text-sm border border-amber-200"
+              style={{ backgroundColor: '#FEF3E7', color: '#92400E' }}
+            >
+              Visão clínica: conecte este prontuário à seleção de paciente em <strong>Pedidos</strong> (próxima
+              evolução). Profissional logado: {user?.fullName} ({user?.email}).
+            </div>
+          )}
         </div>
 
         {/* Patient Summary Card */}

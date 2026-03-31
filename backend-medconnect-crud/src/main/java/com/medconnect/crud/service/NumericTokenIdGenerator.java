@@ -13,6 +13,7 @@ public class NumericTokenIdGenerator {
       case PACIENTE -> 11;
       case MEDICO -> 7;
       case SECRETARIA -> 6;
+      case GESTOR -> 8;
     };
   }
 

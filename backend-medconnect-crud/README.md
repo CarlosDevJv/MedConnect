@@ -27,8 +27,17 @@ O servidor sobe em `http://localhost:8081`.
 - Paciente: **11 dígitos**
 - Médico: **7 dígitos**
 - Secretária: **6 dígitos**
+- Gestor: **8 dígitos**
 
-Neste CRUD de paciente, o token é gerado automaticamente no cadastro e **não é retornado** nas responses.
+O token é gerado automaticamente no cadastro e **não é retornado** nas responses.
+
+## Auth
+
+- `POST /api/auth/login` — body: `email`, `userType` (`PACIENTE`, `MEDICO`, `SECRETARIA`, `GESTOR`)
+
+## Outros CRUDs (mesmo padrão por email)
+
+- `/api/doctors`, `/api/secretaries`, `/api/managers` — POST/GET e `.../by-email/{email}` para GET/PUT/DELETE
 
 ## Endpoints (Paciente)
 

@@ -1,6 +1,5 @@
-import { createBrowserRouter, Navigate } from "react-router";
+import { createBrowserRouter, Navigate, Outlet } from "react-router";
 import { Layout } from "./components/clinic/Layout";
-import { Dashboard } from "./pages/Dashboard";
 import { Patients } from "./pages/Patients";
 import { Orders } from "./pages/Orders";
 import { Schedule } from "./pages/Schedule";
@@ -12,71 +11,174 @@ import { MedicalReports } from "./pages/MedicalReports";
 import { Communication } from "./pages/Communication";
 import { Settings } from "./pages/Settings";
 import { InternalChat } from "./pages/InternalChat";
+import { Login } from "./pages/Login";
+import { RequireAuth } from "./auth/RequireAuth";
+import { RequireUserType } from "./auth/RequireUserType";
+import { HomeIndex } from "./pages/HomeIndex";
+import { PatientComplementarySignup } from "./pages/PatientComplementarySignup";
+import { RequirePatientOnboarded } from "./auth/RequirePatientOnboarded";
+import { PatientAreaDashboard } from "./pages/patient/PatientAreaDashboard";
+import { PatientAreaExams } from "./pages/patient/PatientAreaExams";
+import { PatientAreaLaudos } from "./pages/patient/PatientAreaLaudos";
+import { PatientAreaConsultas } from "./pages/patient/PatientAreaConsultas";
+import { PatientAreaPerfil } from "./pages/patient/PatientAreaPerfil";
+
+const staffTypes = ["MEDICO", "SECRETARIA", "GESTOR"] as const;
 
 export const router = createBrowserRouter([
   {
+    path: "/login",
+    element: <Login />,
+  },
+  {
     path: "/",
-    element: <Layout />,
+    element: (
+      <RequireAuth>
+        <Layout />
+      </RequireAuth>
+    ),
     children: [
       {
         index: true,
-        element: <Dashboard />,
+        element: <HomeIndex />,
+      },
+      {
+        path: "cadastro-complementar",
+        element: (
+          <RequireUserType allow={["PACIENTE"]}>
+            <PatientComplementarySignup />
+          </RequireUserType>
+        ),
+      },
+      {
+        path: "paciente",
+        element: (
+          <RequireUserType allow={["PACIENTE"]}>
+            <RequirePatientOnboarded>
+              <Outlet />
+            </RequirePatientOnboarded>
+          </RequireUserType>
+        ),
+        children: [
+          { index: true, element: <Navigate to="inicio" replace /> },
+          { path: "inicio", element: <PatientAreaDashboard /> },
+          { path: "exames", element: <PatientAreaExams /> },
+          { path: "laudos", element: <PatientAreaLaudos /> },
+          { path: "consultas", element: <PatientAreaConsultas /> },
+          { path: "perfil", element: <PatientAreaPerfil /> },
+        ],
       },
       {
         path: "pacientes",
-        element: <Orders />,
+        element: (
+          <RequireUserType allow={[...staffTypes]}>
+            <Orders />
+          </RequireUserType>
+        ),
       },
       {
         path: "agenda",
-        element: <Navigate to="/calendario/agendas" replace />,
+        element: (
+          <RequireUserType allow={[...staffTypes]}>
+            <Navigate to="/calendario/agendas" replace />
+          </RequireUserType>
+        ),
       },
       {
         path: "calendario/agendas",
-        element: <Schedule />,
+        element: (
+          <RequireUserType allow={[...staffTypes]}>
+            <Schedule />
+          </RequireUserType>
+        ),
       },
       {
         path: "calendario/agendamentos",
-        element: <Schedule />,
+        element: (
+          <RequireUserType allow={[...staffTypes]}>
+            <Schedule />
+          </RequireUserType>
+        ),
       },
       {
         path: "calendario/novo-agendamento",
-        element: <Schedule />,
+        element: (
+          <RequireUserType allow={[...staffTypes]}>
+            <Schedule />
+          </RequireUserType>
+        ),
       },
       {
         path: "cadastros/profissional",
-        element: <Professionals />,
+        element: (
+          <RequireUserType allow={["GESTOR"]}>
+            <Professionals />
+          </RequireUserType>
+        ),
       },
       {
         path: "cadastros/pacientes",
-        element: <Patients />,
+        element: (
+          <RequireUserType allow={["MEDICO", "SECRETARIA", "GESTOR"]}>
+            <Patients />
+          </RequireUserType>
+        ),
       },
       {
         path: "prontuario",
-        element: <MedicalRecord />,
+        element: (
+          <RequireUserType allow={["MEDICO", "GESTOR"]}>
+            <MedicalRecord />
+          </RequireUserType>
+        ),
       },
       {
         path: "financeiro",
-        element: <Finance />,
+        element: (
+          <RequireUserType allow={["GESTOR"]}>
+            <Finance />
+          </RequireUserType>
+        ),
       },
       {
         path: "relatorios",
-        element: <Reports />,
+        element: (
+          <RequireUserType allow={["GESTOR"]}>
+            <Reports />
+          </RequireUserType>
+        ),
       },
       {
         path: "laudos",
-        element: <MedicalReports />,
+        element: (
+          <RequireUserType allow={["MEDICO", "GESTOR"]}>
+            <MedicalReports />
+          </RequireUserType>
+        ),
       },
       {
         path: "comunicacao",
-        element: <Communication />,
+        element: (
+          <RequireUserType allow={["GESTOR"]}>
+            <Communication />
+          </RequireUserType>
+        ),
       },
       {
         path: "chat-interno",
-        element: <InternalChat />,
+        element: (
+          <RequireUserType allow={["MEDICO", "SECRETARIA", "GESTOR"]}>
+            <InternalChat />
+          </RequireUserType>
+        ),
       },
       {
         path: "configuracoes",
-        element: <Settings />,
+        element: (
+          <RequireUserType allow={["GESTOR"]}>
+            <Settings />
+          </RequireUserType>
+        ),
       },
     ],
   },

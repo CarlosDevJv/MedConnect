@@ -1,35 +1,16 @@
-import { useState, useEffect } from 'react';
-import { 
-  LayoutDashboard, 
-  Users, 
-  Calendar, 
-  FileText, 
-  ClipboardList, 
-  MessageSquare, 
-  DollarSign, 
-  BarChart3, 
-  Settings,
-  Headphones,
-  Menu,
-  X,
-  ChevronDown,
-  UserCog,
-} from "lucide-react";
+import { useMemo, useState, useEffect } from 'react';
+import { Menu, ChevronDown } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { Breakpoint } from "../hooks/useBreakpoint";
-
-interface SubMenuItem {
-  label: string;
-  path: string;
-}
-
-interface SidebarItem {
-  icon: React.ElementType;
-  label: string;
-  path: string;
-  action?: () => void;
-  subItems?: SubMenuItem[];
-}
+import { useAuth } from '../../auth/AuthContext';
+import {
+  staffMainMenuItems,
+  staffSecondaryMenuItems,
+  patientMainMenuItems,
+  filterStaffMainMenu,
+  filterStaffSecondaryMenu,
+  type SidebarItem,
+} from '../../config/rbac';
 
 interface ClinicSidebarProps {
   onSupportClick?: () => void;
@@ -40,35 +21,6 @@ interface ClinicSidebarProps {
   breakpoint: Breakpoint;
 }
 
-const mainMenuItems: SidebarItem[] = [
-  { icon: LayoutDashboard, label: "Dashboard", path: "/" },
-  { icon: Users, label: "Pedidos", path: "/pacientes" },
-  { 
-    icon: Calendar, 
-    label: "Calendário", 
-    path: "/calendario",
-    subItems: [
-      { label: "Agendas", path: "/calendario/agendas" },
-      { label: "Agendamentos", path: "/calendario/agendamentos" },
-      { label: "Novo Agendamento", path: "/calendario/novo-agendamento" },
-    ]
-  },
-  { 
-    icon: UserCog, 
-    label: "Cadastros", 
-    path: "/cadastros",
-    subItems: [
-      { label: "Profissional", path: "/cadastros/profissional" },
-      { label: "Pacientes", path: "/cadastros/pacientes" },
-    ]
-  },
-  { icon: FileText, label: "Prontuário", path: "/prontuario" },
-  { icon: ClipboardList, label: "Laudos", path: "/laudos" },
-  { icon: DollarSign, label: "Financeiro", path: "/financeiro" },
-  { icon: BarChart3, label: "Relatórios", path: "/relatorios" },
-  { icon: MessageSquare, label: "Chat Interno", path: "/chat-interno" },
-];
-
 export function ClinicSidebar({ 
   onSupportClick, 
   isCollapsed, 
@@ -78,6 +30,7 @@ export function ClinicSidebar({
   breakpoint
 }: ClinicSidebarProps) {
   const location = useLocation();
+  const { user } = useAuth();
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
   const [isHovered, setIsHovered] = useState(false);
   const isMobile = breakpoint === 'mobile';
@@ -85,9 +38,21 @@ export function ClinicSidebar({
   // Determine if sidebar should be expanded (manual expand or hover when collapsed)
   const shouldExpand = !isCollapsed || (isCollapsed && isHovered && !isMobile);
 
+  const visibleMainMenuItems = useMemo(() => {
+    if (!user) return [];
+    if (user.userType === 'PACIENTE') return patientMainMenuItems;
+    return filterStaffMainMenu(user.userType, staffMainMenuItems);
+  }, [user]);
+
+  const visibleSecondaryMenuItems = useMemo(() => {
+    if (!user) return [];
+    if (user.userType === 'PACIENTE') return [];
+    return filterStaffSecondaryMenu(user.userType, staffSecondaryMenuItems, onSupportClick);
+  }, [user, onSupportClick]);
+
   // Auto-expand submenu if current route is a subitem
   useEffect(() => {
-    mainMenuItems.forEach(item => {
+    visibleMainMenuItems.forEach(item => {
       if (item.subItems) {
         const hasActiveSubItem = item.subItems.some(
           subItem => location.pathname === subItem.path
@@ -97,7 +62,7 @@ export function ClinicSidebar({
         }
       }
     });
-  }, [location.pathname]);
+  }, [location.pathname, visibleMainMenuItems]);
 
   // Close mobile sidebar when route changes
   useEffect(() => {
@@ -105,11 +70,6 @@ export function ClinicSidebar({
       onMobileClose();
     }
   }, [location.pathname, isMobile]);
-
-  const secondaryMenuItems: SidebarItem[] = [
-    { icon: Headphones, label: "Falar com Suporte", path: "#", action: onSupportClick },
-    { icon: Settings, label: "Configurações", path: "/configuracoes" },
-  ];
 
   const toggleSubmenu = (itemPath: string) => {
     setOpenSubmenu(openSubmenu === itemPath ? null : itemPath);
@@ -148,7 +108,7 @@ export function ClinicSidebar({
           {/* Navigation */}
           <nav className="flex-1 px-3 py-4 overflow-y-auto" style={{ height: 'calc(100vh - 64px)' }}>
             <ul className="space-y-1">
-              {mainMenuItems.map((item) => {
+              {visibleMainMenuItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = location.pathname === item.path;
                 const hasActiveSubItem = item.subItems?.some(
@@ -243,7 +203,7 @@ export function ClinicSidebar({
 
             {/* Secondary Menu Items */}
             <ul className="space-y-1">
-              {secondaryMenuItems.map((item) => {
+              {visibleSecondaryMenuItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = location.pathname === item.path;
                 
@@ -318,7 +278,7 @@ export function ClinicSidebar({
       {/* Main Navigation Menu */}
       <nav className="flex-1 px-3 py-4 overflow-y-auto">
         <ul className="space-y-1">
-          {mainMenuItems.map((item) => {
+          {visibleMainMenuItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
             const hasActiveSubItem = item.subItems?.some(
@@ -418,7 +378,7 @@ export function ClinicSidebar({
 
         {/* Secondary Menu Items */}
         <ul className="space-y-1">
-          {secondaryMenuItems.map((item) => {
+          {visibleSecondaryMenuItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
             

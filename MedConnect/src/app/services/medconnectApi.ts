@@ -42,6 +42,31 @@ export type SecretaryResponse = {
   department?: string;
 };
 
+export type ManagerCreateRequest = {
+  fullName: string;
+  email: string;
+  phone?: string;
+};
+
+export type ManagerResponse = {
+  fullName: string;
+  email: string;
+  phone?: string;
+};
+
+export type UserType = 'PACIENTE' | 'MEDICO' | 'SECRETARIA' | 'GESTOR';
+
+export type LoginRequest = {
+  email: string;
+  userType: UserType;
+};
+
+export type LoginResponse = {
+  email: string;
+  fullName: string;
+  userType: UserType;
+};
+
 async function requestJson<T>(input: RequestInfo, init?: RequestInit): Promise<T> {
   const res = await fetch(input, {
     headers: {
@@ -67,11 +92,23 @@ async function requestJson<T>(input: RequestInfo, init?: RequestInit): Promise<T
 }
 
 export const medconnectApi = {
+  auth: {
+    login: (body: LoginRequest) =>
+      requestJson<LoginResponse>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+  },
   patients: {
     list: () => requestJson<PatientResponse[]>('/api/patients'),
     create: (body: PatientCreateRequest) =>
       requestJson<PatientResponse>('/api/patients', {
         method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    updateByEmail: (email: string, body: Partial<PatientCreateRequest>) =>
+      requestJson<PatientResponse>(`/api/patients/by-email/${encodeURIComponent(email)}`, {
+        method: 'PUT',
         body: JSON.stringify(body),
       }),
   },
@@ -87,6 +124,14 @@ export const medconnectApi = {
     list: () => requestJson<SecretaryResponse[]>('/api/secretaries'),
     create: (body: SecretaryCreateRequest) =>
       requestJson<SecretaryResponse>('/api/secretaries', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+  },
+  managers: {
+    list: () => requestJson<ManagerResponse[]>('/api/managers'),
+    create: (body: ManagerCreateRequest) =>
+      requestJson<ManagerResponse>('/api/managers', {
         method: 'POST',
         body: JSON.stringify(body),
       }),
